@@ -21,8 +21,12 @@ function clean(res) {
 }
 
 self.addEventListener('install', (e) => {
+  /* cache:'reload' — بنجيب ملفات النسخة الجديدة من الشبكة على طول،
+     مش من كاش المتصفح، عشان الأجهزة تاخد التحديث أول ما اسم الكاش يتغيّر */
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
