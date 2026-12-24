@@ -2,7 +2,7 @@
    بيخزّن ملفات التطبيق عشان يفتح من غير نت.
    لينك التفعيل <رابط التطبيق>#activate=CODE بيفضل شغال: الهاش (اللي بعد #)
    مش بيتبعت للسيرفر ولا للسيرفس وركر، والسيرفر بيرجّع index.html زي ما هو. */
-const CACHE = 'noori-shell-v6';
+const CACHE = 'noori-shell-v7';
 const SHELL = [
   './',
   './manifest.webmanifest',
@@ -41,6 +41,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (String(req.url).indexOf('revoked.json') >= 0) return;   /* قائمة الإلغاء تفضل لايف — من غير كاش */
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;   /* ملفات بره التطبيق (زي الأصوات) تروح للنت عادي */
 
