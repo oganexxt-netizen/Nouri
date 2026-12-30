@@ -398,7 +398,7 @@ function subVerifyNet(code, cb){
     .then(function(j){
       if (!j){ fin({ok:false, net:true, msg:'مش قادرين نتأكد من الكود دلوقتي — جرّب تاني.'}); return; }
       if (j.ok){ fin({ok:true, months:j.months, code:s, expiry:subSetExpiry(j.months, s)}); return; }
-      if (j.error === 'invalid' || j.error === 'bad_code'){ fin({ok:false, msg:'الكود مش صح. راجع الكود مع صاحب التطبيق.'}); return; }
+      if (j.error === 'invalid' || j.error === 'bad_code'){ fin({ok:false, wrongDevice:true, dev:dev, code:s, msg:'الكود مش صح. راجع الكود مع صاحب التطبيق.'}); return; }
       if (j.error === 'bad_device'){ fin({ok:false, msg:'كود الجهاز مش مظبوط — اقفل التطبيق وافتحه تاني وجرّب.'}); return; }
       fin({ok:false, net:true, msg:'مش قادرين نتأكد من الكود دلوقتي — جرّب تاني.'});
     })
@@ -408,6 +408,20 @@ function subVerifyNet(code, cb){
     });
 }
 function subActivate(v, cb){ subVerifyNet(v, cb); }
+/* الكود مش بتاع الجهاز: بنوري كود الجهاز نفسه + زرار نسخ + إرسال للمالكة على واتساب */
+function subWrongDeviceBlock(dev, tried){
+  var d = String(dev || subDevice() || '');
+  var msg = 'السلام عليكم، عايزة أفعّل اشتراك ' + SUB_CFG.appName + '.\n'
+          + 'كود الجهاز: ' + d + '\n'
+          + (tried ? ('الكود اللي جرّبته: ' + tried + '\n') : '')
+          + 'التطبيق بيقول الكود ده مش بتاع الجهاز ده.';
+  var wa = 'https://wa.me/' + SUB_CFG.whatsapp + '?text=' + encodeURIComponent(msg);
+  return '<div>الكود ده مش معمول لكود الجهاز اللي في التطبيق ده.</div>'
+    + '<div class="lockcode">كود جهازك: <b dir="ltr">' + esc(d) + '</b>'
+    + '<button class="cbtn" style="margin-inline-start:8px" data-copy="' + esc(d) + '" data-msg="اتنسخ كود الجهاز">نسخ</button></div>'
+    + '<div style="font-size:12px;font-weight:600;color:#6B7A72;margin-top:8px;line-height:1.8">ابعتي كود الجهاز ده للمالكة على واتساب، وهي هتعملك كود جديد يشتغل على الجهاز ده بالظبط. الكود القديم مش هينفع.</div>'
+    + '<a class="subbtn wa" style="margin-top:10px" href="' + wa + '" target="_blank" rel="noopener">ابعتيه على واتساب</a>';
+}
 /* لينك التفعيل: <رابط التطبيق>#activate=CODE */
 function subHandleActivateHash(cb){
   var h = String(location.hash || '');
@@ -700,7 +714,7 @@ function pageSub(){
 }
 
 function subOwnerArea(){
-  return '<div class="ownerline"><span class="ownerlink">نوري · الإصدار ١٫١</span></div>';
+  return '<div class="ownerline"><span class="ownerlink">نوري · الإصدار ١٫٢</span></div>';
 }
 function subWatchHash(){
   window.addEventListener('hashchange', function(){
@@ -711,8 +725,14 @@ function subWatchHash(){
 function subActResult(r){
   if (!r) return;
   render();
-  if (r.ok) subToast('تم التفعيل — اشتراكك شغال لحد ' + subArDate(r.expiry));
-  else subToast(r.msg);
+  if (r.ok){ subToast('تم التفعيل — اشتراكك شغال لحد ' + subArDate(r.expiry)); return; }
+  if (r.wrongDevice){
+    var m = document.getElementById('submsg');
+    if (m){ m.className = 'submsg on bad'; m.innerHTML = subWrongDeviceBlock(r.dev, r.code); bindSub(); if (m.scrollIntoView) m.scrollIntoView({block:'center'}); return; }
+    subToast('الكود مش بتاع الجهاز ده — كود جهازك: ' + (r.dev || subDevice()));
+    return;
+  }
+  subToast(r.msg);
 }
 
 function lockScreen(){
@@ -737,7 +757,7 @@ function subActivateFromUI(){
   if (m) { m.className = 'submsg on'; m.textContent = 'بنحاول نفعّل…'; }
   subActivate(inp.value, function(r){
     var mm = document.getElementById('submsg');
-    if (!r.ok) { if (mm) { mm.className = 'submsg on bad'; mm.textContent = r.msg || 'الكود مش صح.'; } return; }
+    if (!r.ok) { if (mm) { mm.className = 'submsg on bad'; if (r.wrongDevice){ mm.innerHTML = subWrongDeviceBlock(r.dev, r.code); bindSub(); } else { mm.textContent = r.msg || 'الكود مش صح.'; } } return; }
     renderPage(); render();
     var m2 = document.getElementById('submsg');
     if (m2) { m2.className = 'submsg on ok'; m2.textContent = 'تم التفعيل — اشتراكك شغال لحد ' + subArDate(r.expiry) + '.'; }
